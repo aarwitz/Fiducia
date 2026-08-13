@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Local source documents may contain confidential financial information.
+SampleEstates/
+
+# Deterministic build artifacts are regenerated from synthetic source facts.
+SampleMatters/*/Output/

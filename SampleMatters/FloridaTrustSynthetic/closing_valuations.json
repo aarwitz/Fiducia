@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "as_of": "2025-12-31",
+  "valuations": [
+    {
+      "asset_id": "asset-cash-001",
+      "description": "Custody cash",
+      "quantity": null,
+      "expected_carrying_value": "50225.00",
+      "estimated_current_value": "50225.00",
+      "valuation_source": "Synthetic year-end custody statement"
+    },
+    {
+      "asset_id": "asset-bhi-001",
+      "description": "60 shares Blue Harbor Industries common stock (synthetic)",
+      "quantity": "60",
+      "expected_carrying_value": "6000.00",
+      "estimated_current_value": "9900.00",
+      "valuation_source": "Synthetic year-end quote"
+    },
+    {
+      "asset_id": "asset-flmb-001",
+      "description": "50 units Florida Municipal Bond 4% (synthetic)",
+      "quantity": "50",
+      "expected_carrying_value": "50000.00",
+      "estimated_current_value": "49800.00",
+      "valuation_source": "Synthetic year-end evaluated price"
+    },
+    {
+      "asset_id": "asset-sfi-001",
+      "description": "50 shares Suncoast Fabrication common stock (synthetic)",
+      "quantity": "50",
+      "expected_carrying_value": "10025.00",
+      "estimated_current_value": "10750.00",
+      "valuation_source": "Synthetic year-end quote"
+    }
+  ]
+}

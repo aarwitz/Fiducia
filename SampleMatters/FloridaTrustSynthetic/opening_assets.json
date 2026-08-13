@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "as_of": "2025-01-01",
+  "assets": [
+    {
+      "asset_id": "asset-cash-001",
+      "account_id": "account-custody-001",
+      "asset_type": "cash",
+      "description": "Custody cash",
+      "quantity": null,
+      "carrying_value": "50000.00",
+      "estimated_current_value": "50000.00",
+      "value_source": "Synthetic prior-accounting closing balance"
+    },
+    {
+      "asset_id": "asset-bhi-001",
+      "account_id": "account-custody-001",
+      "asset_type": "public_equity",
+      "description": "Blue Harbor Industries common stock (synthetic)",
+      "symbol": "BHI-SYN",
+      "quantity": "100",
+      "carrying_value": "10000.00",
+      "estimated_current_value": "12000.00",
+      "value_source": "Synthetic prior-accounting closing balance"
+    },
+    {
+      "asset_id": "asset-flmb-001",
+      "account_id": "account-custody-001",
+      "asset_type": "municipal_bond",
+      "description": "Florida Municipal Bond 4% (synthetic)",
+      "symbol": "FLMB-SYN",
+      "quantity": "50",
+      "carrying_value": "50000.00",
+      "estimated_current_value": "49500.00",
+      "value_source": "Synthetic prior-accounting closing balance"
+    }
+  ]
+}

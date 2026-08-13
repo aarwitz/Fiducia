@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0",
+  "transactions": [
+    {
+      "transaction_id": "txn-001",
+      "effective_date": "2025-01-15",
+      "kind": "interest_receipt",
+      "description": "Municipal bond interest received",
+      "account_id": "account-custody-001",
+      "asset_id": "asset-flmb-001",
+      "amount": "1250.00",
+      "evidence": "Synthetic custody activity line 1",
+      "facts": {"obligation_pays_money": true, "stated_interest": true}
+    },
+    {
+      "transaction_id": "txn-002",
+      "effective_date": "2025-02-14",
+      "kind": "entity_distribution",
+      "description": "Ordinary cash dividend from Blue Harbor Industries",
+      "account_id": "account-custody-001",
+      "asset_id": "asset-bhi-001",
+      "amount": "800.00",
+      "evidence": "Synthetic custody activity line 2",
+      "facts": {
+        "entity_type": "public_corporation",
+        "property_type": "money",
+        "distribution_character": "ordinary",
+        "capital_distribution": false,
+        "exceeds_twenty_percent_asset_threshold": false,
+        "exchange_for_ownership_interest": false,
+        "regulated_investment_company_capital_gain": false
+      }
+    },
+    {
+      "transaction_id": "txn-003",
+      "effective_date": "2025-03-01",
+      "kind": "additional_contribution",
+      "description": "Additional cash contribution accepted under the trust terms",
+      "account_id": "account-custody-001",
+      "amount": "10000.00",
+      "evidence": "Synthetic contribution receipt",
+      "facts": {"contributor_is_individual": true, "accepted_as_trust_principal": true}
+    },
+    {
+      "transaction_id": "txn-004",
+      "effective_date": "2025-03-31",
+      "kind": "regular_fiduciary_compensation",
+      "description": "Regular trustee compensation",
+      "account_id": "account-custody-001",
+      "amount": "1000.00",
+      "evidence": "Synthetic trustee fee invoice",
+      "facts": {"regular_compensation": true, "income_sufficient": true}
+    },
+    {
+      "transaction_id": "txn-005",
+      "effective_date": "2025-04-15",
+      "kind": "investment_advisory_fee",
+      "description": "Regular investment advisory fee",
+      "account_id": "account-custody-001",
+      "amount": "400.00",
+      "evidence": "Synthetic adviser invoice",
+      "facts": {"regular_compensation": true, "income_sufficient": true}
+    },
+    {
+      "transaction_id": "txn-006",
+      "effective_date": "2025-05-01",
+      "kind": "principal_asset_insurance_premium",
+      "description": "Insurance premium covering loss of a principal asset",
+      "account_id": "account-custody-001",
+      "amount": "300.00",
+      "evidence": "Synthetic insurance invoice",
+      "facts": {"covers_loss_of_principal_asset": true}
+    },
+    {
+      "transaction_id": "txn-007",
+      "effective_date": "2025-06-10",
+      "kind": "purchase_asset",
+      "description": "Purchased 50 shares of Suncoast Fabrication common stock",
+      "account_id": "account-custody-001",
+      "asset_id": "asset-sfi-001",
+      "amount": "10025.00",
+      "quantity": "50",
+      "gross_amount": "10000.00",
+      "fees": "25.00",
+      "evidence": "Synthetic brokerage trade confirmation 1",
+      "facts": {"purchase_of_principal_asset": true}
+    },
+    {
+      "transaction_id": "txn-008",
+      "effective_date": "2025-08-20",
+      "kind": "sale_asset",
+      "description": "Sold 40 shares of Blue Harbor Industries common stock",
+      "account_id": "account-custody-001",
+      "asset_id": "asset-bhi-001",
+      "amount": "5950.00",
+      "quantity": "40",
+      "gross_amount": "6000.00",
+      "fees": "50.00",
+      "carrying_value_relief": "4000.00",
+      "evidence": "Synthetic brokerage trade confirmation 2",
+      "facts": {"sale_of_principal_asset": true, "specific_lot_identified": true}
+    },
+    {
+      "transaction_id": "txn-009",
+      "effective_date": "2025-09-15",
+      "kind": "beneficiary_distribution",
+      "description": "Discretionary principal distribution for beneficiary support",
+      "account_id": "account-custody-001",
+      "beneficiary_id": "party-beneficiary-001",
+      "amount": "5000.00",
+      "evidence": "Synthetic trustee distribution decision",
+      "facts": {
+        "source_fund": "principal",
+        "governing_directive_id": "directive-principal-001",
+        "fiduciary_approval_recorded": true
+      }
+    },
+    {
+      "transaction_id": "txn-010",
+      "effective_date": "2025-12-20",
+      "kind": "beneficiary_distribution",
+      "description": "Distribution of net accounting income",
+      "account_id": "account-custody-001",
+      "beneficiary_id": "party-beneficiary-001",
+      "amount": "1050.00",
+      "evidence": "Synthetic annual income distribution record",
+      "facts": {
+        "source_fund": "income",
+        "governing_directive_id": "directive-income-001",
+        "fiduciary_approval_recorded": true
+      }
+    }
+  ]
+}

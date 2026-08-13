@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fiducia"
+version = "0.3.0"
+description = "Trust-first auditable fiduciary-accounting platform with extensible jurisdiction profiles"
+requires-python = ">=3.11"
+dependencies = ["pdfplumber>=0.11"]
+
+[project.scripts]
+fiducia = "fiducia.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+include = ["fiducia*"]

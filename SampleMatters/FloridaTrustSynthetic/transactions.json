@@ -10,7 +10,11 @@
       "asset_id": "asset-flmb-001",
       "amount": "1250.00",
       "evidence": "Synthetic custody activity line 1",
-      "facts": {"obligation_pays_money": true, "stated_interest": true}
+      "facts": {
+        "obligation_pays_money": true,
+        "stated_interest": true,
+        "special_obligation_rule_applies": false
+      }
     },
     {
       "transaction_id": "txn-002",
@@ -23,12 +27,14 @@
       "evidence": "Synthetic custody activity line 2",
       "facts": {
         "entity_type": "public_corporation",
+        "entity_is_listed_on_public_stock_exchange": true,
+        "received_in_capacity_as_owner": true,
         "property_type": "money",
-        "distribution_character": "ordinary",
-        "capital_distribution": false,
-        "exceeds_twenty_percent_asset_threshold": false,
-        "exchange_for_ownership_interest": false,
-        "regulated_investment_company_capital_gain": false
+        "entity_distribution_reduces_relative_interest": false,
+        "entity_identified_capital_distribution": false,
+        "ric_or_reit_capital_gain_distribution": false,
+        "first_day_fair_market_value": "12000.00",
+        "current_period_aggregate_public_entity_distributions": "800.00"
       }
     },
     {
@@ -39,7 +45,12 @@
       "account_id": "account-custody-001",
       "amount": "10000.00",
       "evidence": "Synthetic contribution receipt",
-      "facts": {"contributor_is_individual": true, "accepted_as_trust_principal": true}
+      "facts": {
+        "contributor_is_individual": true,
+        "received_during_contributor_lifetime": true,
+        "governing_terms_allocate_contribution_to_income": false,
+        "allocated_to_income_by_other_chapter_rule": false
+      }
     },
     {
       "transaction_id": "txn-004",
@@ -49,7 +60,11 @@
       "account_id": "account-custody-001",
       "amount": "1000.00",
       "evidence": "Synthetic trustee fee invoice",
-      "facts": {"regular_compensation": true, "income_sufficient": true}
+      "facts": {
+        "regular_compensation": true,
+        "income_sufficient": true,
+        "section_738_501_2_determination_exercised": false
+      }
     },
     {
       "transaction_id": "txn-005",
@@ -59,7 +74,11 @@
       "account_id": "account-custody-001",
       "amount": "400.00",
       "evidence": "Synthetic adviser invoice",
-      "facts": {"regular_compensation": true, "income_sufficient": true}
+      "facts": {
+        "regular_compensation": true,
+        "income_sufficient": true,
+        "section_738_501_2_determination_exercised": false
+      }
     },
     {
       "transaction_id": "txn-006",
@@ -83,7 +102,10 @@
       "gross_amount": "10000.00",
       "fees": "25.00",
       "evidence": "Synthetic brokerage trade confirmation 1",
-      "facts": {"purchase_of_principal_asset": true}
+      "facts": {
+        "purchase_of_principal_asset": true,
+        "special_receipt_rule_applies": false
+      }
     },
     {
       "transaction_id": "txn-008",
@@ -98,7 +120,11 @@
       "fees": "50.00",
       "carrying_value_relief": "4000.00",
       "evidence": "Synthetic brokerage trade confirmation 2",
-      "facts": {"sale_of_principal_asset": true, "specific_lot_identified": true}
+      "facts": {
+        "sale_of_principal_asset": true,
+        "specific_lot_identified": true,
+        "special_receipt_rule_applies": false
+      }
     },
     {
       "transaction_id": "txn-009",

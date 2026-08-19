@@ -1,8 +1,8 @@
 # Fiducia implementation handoff
 
-**Direction date:** 2026-08-13  
+**Direction date:** 2026-08-17
 **Platform:** auditable fiduciary accounting across matter types and jurisdictions  
-**First complete vertical:** Florida irrevocable trust annual accounting for post-January 1, 2025 events  
+**Complete first product target:** Florida trust accounting from bank/brokerage evidence through professional reports
 **Adjacent profile preserved:** Florida formal probate estate accounting  
 **Release posture:** calculations may be test-complete; legal rule packs and report language require qualified-jurisdiction counsel approval
 
@@ -14,7 +14,7 @@ Fiducia should become the system of record between financial data and a professi
 
 The product is not a PDF filler and not merely transaction categorization. Its defensible core is an explainable, reproducible chain from source evidence through accounting and legal decisions to every displayed amount.
 
-Florida trusts are the first complete market vertical because they create recurring annual work and because the law supplies strong content requirements while allowing Fiducia to produce a clear professional-review package. The canonical ledger must remain neutral: the same events can feed Florida trust, Florida probate-estate, and later state-specific profiles.
+Florida trusts are the first complete market target because they create recurring annual work and because the law supplies strong content requirements while allowing Fiducia to produce a clear professional-review package. The current executable fixture is only a narrow research subset. The canonical ledger must remain neutral: the same events can feed Florida trust, Florida probate-estate, and later state-specific profiles.
 
 ## 2. Current executable baseline
 
@@ -26,13 +26,30 @@ Florida trusts are the first complete market vertical because they create recurr
 - separate income and principal roll-forwards;
 - ending carrying value of `$116,250.00`;
 - ending estimated current value of `$120,675.00`;
-- 17 passing validation gates;
+- 18 passing validation gates, including Gate 0 legal intake;
 - zero unresolved classification flags; and
 - a snapshot hash plus per-source/per-output SHA-256 audit manifest.
 
 The fixture covers interest, an ordinary entity distribution, contribution, split trustee/advisory compensation, asset insurance, purchase, sale and realized gain, income distribution, principal distribution, quantities, and year-end valuations.
 
-The output is `professional_review_ready=true` but `legal_reliance_allowed=false`. This distinction is deliberate: tests prove the implementation matches its encoded rules and fixture, not that counsel has approved those rules for customer release.
+The output is `computationally_validated=true`, `professional_review_ready=false`, and `legal_reliance_allowed=false`. Tests prove the implementation matches its encoded rules and fixture. The fixture’s evidence labels and approvals are fictional, and counsel has not approved the rule/report packages for customer release.
+
+### Milestone 1 implementation status
+
+Milestone 1 is implemented. Pipeline version `0.5.0-florida-trust-research` also corrects the research rule boundary:
+
+- frozen typed records live in `fiducia/domain` for matters/directives, sources/extractions, events/postings, lots/carrying values/valuations, allocation/projection decisions, approvals, and report snapshots;
+- `fiducia/persistence` applies two ordered SQLite migrations and database triggers prohibit updates and deletes from append-only tables;
+- deterministic UUIDv5 revision identities make replay stable while `production_uuid()` remains available for random production identity;
+- `fiducia/application/durable_trust.py` adapts the characterized synthetic calculations into typed records, enforces Gate 0 before decisions, persists all records, verifies database lineage, and freezes the report snapshot before artifacts are rendered;
+- `python -m fiducia.cli verify <matter>` independently verifies source/output hashes, immutable rule/report package definitions, the semantic snapshot, and database integrity;
+- the immutable rule-package hash now covers the supported decision definitions, required facts, operations, authorities, and fail-closed boundaries rather than metadata alone;
+- the public-entity distribution fixture uses the § 738.401(11) 10-percent first-day fair-market-value test, and fee facts state whether § 738.501(2) discretion was exercised; and
+- the source-pointer-normalized Summary/Schedules A-E characterization hash is `7b4213327bbc9a39f9a1844422819f774326b82f82b07e22ac61650dbf61307e`.
+
+See [Durable domain and SQLite schema](DURABLE_DOMAIN.md) for the exact implemented contract. Legal rule branches remain draft engineering logic pending qualified Florida-counsel review.
+
+The first narrow Milestone 2 slice is also implemented in `fiducia/ingestion/csv_import.py`: an explicitly mapped, institution-neutral CSV importer preserves immutable raw rows, deterministically identifies/rejects duplicates, and proves exact cash reconciliation. It emits unclassified review inputs only; canonical event proposals, cross-file duplicate handling, transfer matching, and statement-coverage workflow are the current work order. See [Generic mapped CSV intake](CSV_IMPORT.md).
 
 ## 3. Non-negotiable design principles
 
@@ -393,6 +410,7 @@ Each released rule pack records authority URL/document, publisher, retrieval dat
 
 ### Milestone 1 — durable trust domain
 
+- **Status: implemented and green.**
 - Extract current proof into typed domain modules and SQLite migrations.
 - Add append-only revisions, source store, and deterministic IDs.
 - Enforce trust intake Gate 0.
@@ -400,6 +418,7 @@ Each released rule pack records authority URL/document, publisher, retrieval dat
 
 ### Milestone 2 — transaction imports
 
+- **Status: in progress; immutable generic CSV rows and exact single-file cash reconciliation are implemented.**
 - CSV import mapping and bank/custody transaction-level parsers.
 - Statement coverage, duplicates, transfers, and source viewer.
 - Acceptance: no aggregates or residual plugs; cash reconciles exactly.
@@ -439,14 +458,14 @@ Each released rule pack records authority URL/document, publisher, retrieval dat
 
 ## 14. Immediate coding-agent work order
 
-1. Preserve the current synthetic fixture and all passing tests as characterization coverage.
-2. Introduce typed `Matter`, `SourceDocument`, `EconomicEvent`, `Posting`, `AssetLot`, `Valuation`, `AllocationDecision`, `ProjectionDecision`, and `ReportSnapshot` models.
-3. Move persistence to SQLite with migrations and append-only revisions.
-4. Implement Gate 0 and block builds when a trust fact is absent.
-5. Extract the current decision branches into declarative, effective-dated rule tables.
-6. Add fixtures for every supported and unsupported branch; prove unsupported inputs return `REVIEW_REQUIRED`.
-7. Implement generic CSV transaction import with immutable raw records and mapping profiles.
-8. Stop and produce a schema/rule/fixture audit before adding institution-specific parsers or UI polish.
+1. Preserve the current synthetic Summary/Schedules A–E characterization and all Milestone 1 invariants.
+2. Convert mapped bank/custody rows into reviewable canonical-event proposals without making legal allocation or schedule decisions.
+3. Add explicit statement-period coverage, opening/closing balance, cross-file duplicate, and correction workflows.
+4. Match internal transfers deterministically while preserving both source rows and preventing external receipt/disbursement duplication.
+5. Add fictional multi-account and multi-period bank fixtures with exact cash reconciliation and fail-closed ambiguity cases.
+6. Begin the generic brokerage/lot contract: trades, settlement cash, fees, income, positions, lots, carrying-value relief, and month-by-month reconciliation.
+7. Expand the declarative Florida trust rule pack only with official-primary-source research, positive cases, and negative/fail-closed cases together.
+8. Keep professional report rendering behind frozen snapshots; do not let report work bypass ingestion and reconciliation acceptance gates.
 
 Do not begin automated legal-language generation, account aggregation APIs, tax-return preparation, or multi-state claims before the Florida trust decision tables are counsel-reviewed and the core reconciliations are independently proven.
 

@@ -5,12 +5,13 @@
 Before editing, read these files completely and in order:
 
 1. `README.md`
-2. `docs/IMPLEMENTATION_HANDOFF.md`
-3. `docs/LEGAL_AUTHORITY.md`
-4. `docs/SYNTHETIC_TRUST_FIXTURE.md`
-5. `docs/REFERENCE_OUTPUT_REVIEW.md`
+2. `docs/PRODUCT_VISION.md`
+3. `docs/IMPLEMENTATION_HANDOFF.md`
+4. `docs/LEGAL_AUTHORITY.md`
+5. `docs/SYNTHETIC_TRUST_FIXTURE.md`
+6. `docs/REFERENCE_OUTPUT_REVIEW.md`
 
-Treat the implementation handoff as the product and architecture specification. If code and documentation disagree, preserve the working characterization tests, identify the discrepancy, and correct it deliberately.
+Treat the product vision as the product-scope specification and the implementation handoff as the architecture/work-order specification. If code and documentation disagree, preserve the working characterization tests, identify the discrepancy, and correct it deliberately.
 
 ## Product boundary
 
@@ -53,4 +54,4 @@ The synthetic build must remain deterministic except for generation timestamps. 
 
 ## Current work order
 
-Implement Milestone 1 in `docs/IMPLEMENTATION_HANDOFF.md`: typed domain records, versioned SQLite migrations, append-only revisions, immutable source records, deterministic identifiers, and Gate 0 legal-intake enforcement. Preserve semantic equality of the synthetic accounting. Only after that acceptance gate is green should you begin the generic CSV importer. Do not start institution-specific parsers, direct account connections, automated legal-language generation, or desktop UI polish first.
+Milestone 1 and the first narrow generic-CSV preservation slice are implemented. Continue Milestone 2: canonical bank/custody event proposals, statement coverage, duplicates across files, transfer matching, and exact fictional cash reconciliation. Then begin the brokerage/lot fixture work. Preserve semantic equality of the synthetic accounting. Do not start institution-specific parsers, direct account connections, automated legal-language generation, or desktop UI polish before the generic contracts are green.

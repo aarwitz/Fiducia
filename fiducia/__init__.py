@@ -1,3 +1,6 @@
 """Fiducia auditable fiduciary-accounting platform."""
 
-__version__ = "0.3.0"
+from .release import PACKAGE_VERSION
+
+
+__version__ = PACKAGE_VERSION

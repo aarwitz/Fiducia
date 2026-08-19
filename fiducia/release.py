@@ -1,0 +1,15 @@
+"""Stable release markers for the current Fiducia research checkpoint."""
+
+from __future__ import annotations
+
+
+PACKAGE_VERSION = "0.5.0"
+PIPELINE_VERSION = f"{PACKAGE_VERSION}-florida-trust-research"
+CHECKPOINT_ID = "milestone-1-plus-generic-csv-intake"
+CHECKPOINT_DATE = "2026-08-19"
+ACCOUNTING_CHARACTERIZATION_SHA256 = (
+    "7b4213327bbc9a39f9a1844422819f774326b82f82b07e22ac61650dbf61307e"
+)
+RELEASE_STATUS = "BLOCKED_RESEARCH_FIXTURE_NOT_COUNSEL_APPROVED"
+PROFESSIONAL_STATUS = "RESEARCH_DRAFT_NOT_COUNSEL_APPROVED"
+LEGAL_RELIANCE_ALLOWED = False

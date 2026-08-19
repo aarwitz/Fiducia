@@ -1,0 +1,6 @@
+record_id,date,description,amount,direction
+cash-001,2025-01-15,Synthetic interest cash receipt,1250.00,credit
+cash-002,2025-03-31,Synthetic trustee compensation cash payment,1000.00,debit
+cash-003,2025-04-15,Synthetic advisory cash payment,400.00,debit
+cash-004,2025-05-01,Synthetic insurance cash payment,300.00,debit
+cash-005,2025-12-20,Synthetic income distribution cash payment,1050.00,debit

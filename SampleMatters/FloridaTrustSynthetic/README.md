@@ -17,6 +17,7 @@ Run from the repository root:
 
 ```powershell
 python -m fiducia.cli build SampleMatters\FloridaTrustSynthetic
+python -m fiducia.cli verify SampleMatters\FloridaTrustSynthetic
 ```
 
-Expected result: all computational and fixture validations pass, no classification review flags remain, and a draft Summary plus Schedules A-E is written to `Output`. The output is not legally releasable until the rule pack and report language are approved by qualified Florida counsel.
+Expected result: all 18 computational and fixture validations pass, no classification review flags remain, and a research Summary plus Schedules A-E and append-only `fiducia.sqlite` domain store are written to `Output`. The inputs, evidence labels, review records, and approvals are all invented. The result is a computationally validated synthetic fixture, not a professionally reviewed work product, and it is not legally releasable.

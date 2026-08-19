@@ -2,7 +2,13 @@
 
 Fiducia is an auditable fiduciary-accounting platform: ingest financial activity, preserve source evidence, apply effective-dated legal rule packs, reconcile carrying value and current value, and generate jurisdiction-specific review packages.
 
-The first complete vertical is **Florida trust accounting** under Fla. Stat. §§ 736.0813, 736.08135, 736.1008, and the Florida Uniform Fiduciary Income and Principal Act in chapter 738. A Florida probate-estate profile is preserved in the design as the next sibling implementation over the same canonical ledger; it is not yet production-ready. The architecture is intentionally open to additional fiduciary types and state rule packs.
+The complete first product target is **Florida trust accounting**, from bank and brokerage evidence through professional reports and workpapers comparable in function to GEMAcct. The executable code is still a research-stage subset, not a completed product. It is built around Fla. Stat. §§ 736.0813 and 736.08135, the conditional limitation/discharge workflows in §§ 736.1008 and 736.10081, and the Florida Uniform Fiduciary Income and Principal Act in chapter 738. Florida probate estates remain a later sibling profile over the same canonical ledger.
+
+Read the [product vision](docs/PRODUCT_VISION.md) for the exact scope, report target, intake strategy, release states, and definition of completion.
+
+## Current checkpoint
+
+Version `0.5.0` is the tagged Milestone 1 durable-trust baseline plus the narrow generic CSV intake boundary. Its package, pipeline, SQLite schema, accounting characterization hash, and non-legal release posture are guarded together by tests and the GitHub quality gate. See [Checkpoint 0.5.0](docs/CHECKPOINT_0.5.0.md) and the [changelog](CHANGELOG.md).
 
 ## What works now
 
@@ -14,13 +20,16 @@ The bundled fictional trust matter runs end to end:
 - income/principal decisions with citations and rule-pack versions;
 - independent projection into Summary and Schedules A-E;
 - carrying-value, quantity, cash, current-value, and schedule reconciliation;
-- a frozen report-snapshot hash and output audit manifest; and
+- a frozen report-snapshot hash and output audit manifest;
+- a versioned, append-only SQLite domain store with deterministic revision IDs;
+- Gate 0 legal-intake and ownership enforcement before accounting; and
 - fail-closed review flags for unsupported or factually incomplete events.
 
 Build it:
 
 ```powershell
 python -m fiducia.cli build SampleMatters\FloridaTrustSynthetic
+python -m fiducia.cli verify SampleMatters\FloridaTrustSynthetic
 ```
 
 Verify the baseline:
@@ -38,8 +47,15 @@ Outputs are written to `SampleMatters/FloridaTrustSynthetic/Output`:
 - `florida-trust-accounting.json`
 - `florida-trust-accounting.md`
 - `audit-manifest.json`
+- `fiducia.sqlite`
 
-The fixture is computationally review-ready, but the installed rule pack and report language are explicitly marked **draft pending Florida-counsel approval**. Fiducia must never turn a passing calculation into an unsupported legal-compliance claim.
+The SQLite artifact contains immutable revisions of the matter facts, sources and raw records, events and postings, asset/carrying-value/valuation ledgers, independent allocation and report-projection decisions, approvals, and frozen report snapshot. `verify` independently recomputes every manifest file hash, rule/report package hash, semantic snapshot hash, and database lineage/hash invariant.
+
+The fixture is **computationally validated synthetic research data**. It is not professionally review-ready or legally releasable: its evidence labels and approvals are invented, and the installed rule pack and report language have not been approved by qualified Florida counsel. Fiducia must never turn a passing calculation into an unsupported professional-readiness or legal-compliance claim.
+
+## Generic CSV intake boundary
+
+The first narrow Milestone 2 slice is available as `fiducia.ingestion.import_mapped_csv`. A caller supplies an immutable `CsvMappingProfile`; the importer hashes the CSV, preserves every exact raw row and pointer, creates deterministic row identities, rejects duplicate external IDs, records exact signed `Decimal` cash deltas, and requires an exact opening-plus-activity-to-closing cash reconciliation. Imported rows remain explicitly unclassified review inputs. The importer does not infer event types, income/principal allocation, schedule placement, transfers, or legal treatment, and it has no institution-specific behavior.
 
 ## Product architecture
 
@@ -59,7 +75,9 @@ Financial documents and approved matter facts
 
 ## Controlling documentation
 
+- [Checkpoint 0.5.0 and regression contract](docs/CHECKPOINT_0.5.0.md)
 - [Implementation handoff](docs/IMPLEMENTATION_HANDOFF.md)
+- [Product vision and Florida end state](docs/PRODUCT_VISION.md)
 - [Florida legal authority and rule matrix](docs/LEGAL_AUTHORITY.md)
 - [Synthetic trust fixture specification](docs/SYNTHETIC_TRUST_FIXTURE.md)
 - [Florida trust sample-output review](docs/REFERENCE_OUTPUT_REVIEW.md)
@@ -70,4 +88,4 @@ The legal sources and rule packs are effective-dated. A report crossing January 
 
 ## Handoff posture
 
-The executable baseline is a deliberately small proof, not a production fiduciary-accounting system. Read `AGENTS.md` before changing it. Work only from synthetic fixtures in `SampleMatters`; local source documents in `SampleEstates` are out of scope and must not enter source control, tests, prompts, logs, or generated examples. The next implementation milestone is the durable typed domain and append-only SQLite persistence described in the implementation handoff.
+The executable baseline includes the Milestone 1 durable typed domain and append-only SQLite persistence plus the first narrow generic-CSV preservation/reconciliation slice. The current work order is generic bank/custody event proposals, statement coverage, cross-file duplicates, transfer matching, and richer fictional brokerage/lot reconciliation. The characterized accounting engine remains contained in `fiducia/trust_pipeline.py` while new work crosses typed records and persistence in `fiducia/domain`, `fiducia/application`, and `fiducia/persistence`. Read `AGENTS.md` before changing it. Tracked development, tests, prompts, logs, and examples must use synthetic fixtures in `SampleMatters`. Private local source documents in `SampleEstates` are strictly out of scope and must never enter source control.

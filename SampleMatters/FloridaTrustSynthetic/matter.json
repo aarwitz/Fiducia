@@ -8,7 +8,13 @@
     "name": "Gulf Palms Family Trust — Synthetic",
     "principal_place_of_administration": "Florida",
     "trust_date": "2018-06-14",
+    "trust_status": "irrevocable",
     "irrevocable_from": "2018-06-14",
+    "instrument": {
+      "current_document_reference": "Synthetic Trust dated 2018-06-14",
+      "current_document_confirmed": true,
+      "amendments_accounted_for": true
+    },
     "accounting_kind": "annual",
     "accounting_period": {
       "from": "2025-01-01",
@@ -16,18 +22,25 @@
     },
     "trustee": {
       "party_id": "party-trustee-001",
-      "display_name": "Avery Example, Trustee"
+      "display_name": "Avery Example, Trustee",
+      "authority_reference": "Synthetic Trust Article VII",
+      "service_from": "2018-06-14",
+      "service_through": null
     },
     "beneficiaries": [
       {
         "party_id": "party-beneficiary-001",
         "display_name": "Casey Example",
-        "roles": ["current_income_beneficiary", "discretionary_principal_beneficiary"]
+        "roles": ["current_income_beneficiary", "discretionary_principal_beneficiary"],
+        "income_interest_established": true,
+        "principal_interest_established": true
       },
       {
         "party_id": "party-beneficiary-002",
         "display_name": "Riley Example",
-        "roles": ["remainder_beneficiary"]
+        "roles": ["remainder_beneficiary"],
+        "income_interest_established": false,
+        "principal_interest_established": true
       }
     ],
     "governing_directives": [
@@ -35,30 +48,64 @@
         "directive_id": "directive-income-001",
         "kind": "mandatory_net_income_distribution",
         "text_summary": "Distribute all net income to the current income beneficiary at least annually.",
-        "source_locator": "Synthetic Trust Article IV(A)"
+        "source_locator": "Synthetic Trust Article IV(A)",
+        "reviewer_id": "party-reviewer-001",
+        "approved_interpretation": true
       },
       {
         "directive_id": "directive-principal-001",
         "kind": "discretionary_principal_distribution",
         "text_summary": "Trustee may distribute principal for the current beneficiary's health, education, maintenance, and support.",
-        "source_locator": "Synthetic Trust Article IV(B)"
+        "source_locator": "Synthetic Trust Article IV(B)",
+        "reviewer_id": "party-reviewer-001",
+        "approved_interpretation": true
       },
       {
         "directive_id": "directive-allocation-001",
         "kind": "chapter_738_defaults",
         "text_summary": "The synthetic instrument contains no override of statutory income/principal allocation defaults.",
-        "source_locator": "Synthetic legal-facts stipulation"
+        "source_locator": "Synthetic legal-facts stipulation",
+        "reviewer_id": "party-reviewer-001",
+        "approved_interpretation": true
       }
     ],
     "fipa_facts": {
       "is_unitrust": false,
+      "unitrust_status_known": true,
       "power_to_adjust_exercised": false,
+      "power_to_adjust_history_known": true,
       "terms_override_chapter_738_defaults": false,
       "fiduciary_is_independent_person": true
     },
+    "account_ownership": [
+      {
+        "account_id": "account-custody-001",
+        "owner_matter_id": "fl-trust-synthetic-001",
+        "included_from": "2018-06-14",
+        "ownership_approved": true,
+        "authority_reference": "Synthetic custody ownership stipulation"
+      }
+    ],
+    "opening_ledger": {
+      "approved": true,
+      "reference": "Synthetic prior-accounting closing asset ledger"
+    },
+    "applicable_law_periods": ["fl-fipa-trust-2025.2-research-draft"],
+    "legal_intake_approval": {
+      "approved": true,
+      "reviewer_id": "party-reviewer-001",
+      "date": "2025-01-02",
+      "rationale": "Synthetic Gate 0 facts reviewed for engineering-fixture use.",
+      "authority_reference": "Synthetic legal-intake checklist"
+    },
     "notice_facts": {
       "limitation_notice_requested": false,
-      "final_accounting": false
+      "trustee_discharge_requested": false,
+      "final_accounting": false,
+      "section_736_10081_trust_scope_eligible": true,
+      "section_736_10081_trigger_event_present": false,
+      "section_736_10081_workflow_selected": false,
+      "section_736_10081_status_reason": "The trust is currently irrevocable, but this is an annual accounting with no trust termination or trustee resignation/removal and no discharge request."
     },
     "known_noncontingent_liabilities": [],
     "significant_non_accountable_transactions": []

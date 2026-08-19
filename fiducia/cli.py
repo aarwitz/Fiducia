@@ -3,17 +3,24 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from . import __version__
+from .audit import verify_audit_manifest
 from .pipeline import run_pipeline
 from .trust_pipeline import TrustBuildError, build_trust_matter
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build auditable fiduciary-accounting drafts")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
     build = commands.add_parser("build", help="Build a structured fiduciary matter")
     build.add_argument("matter", type=Path, help="Matter folder containing matter.json and source data")
     build.add_argument("--output", type=Path, default=None, help="Output folder (default: <matter>/Output)")
+
+    verify = commands.add_parser("verify", help="Independently verify a generated matter audit manifest")
+    verify.add_argument("matter", type=Path, help="Matter folder containing source facts and Output")
+    verify.add_argument("--output", type=Path, default=None, help="Output folder (default: <matter>/Output)")
 
     legacy = commands.add_parser(
         "legacy-statement-extract",
@@ -31,8 +38,18 @@ def main() -> None:
         print(f"Built {result['event_count']} canonical events in {result['output']}")
         print(f"Validation: {result['status'].upper()}")
         print(f"Allocation review flags: {result['review_required_count']}")
-        print(f"Professional-review package ready: {'YES' if result['professional_review_ready'] else 'NO'}")
-        print("Legal release: BLOCKED pending Florida-counsel rule-pack approval")
+        print(f"Computational fixture validated: {'YES' if result['computationally_validated'] else 'NO'}")
+        print("Professional work product ready: NO — synthetic fixture and draft rules")
+        print("Legal release: BLOCKED pending qualified Florida-counsel approval")
+        return
+
+    if args.command == "verify":
+        result = verify_audit_manifest(args.matter, args.output)
+        for check in result.checks:
+            print(f"{'PASS' if check.passed else 'FAIL'} {check.check_id}: {check.detail}")
+        if not result.passed:
+            parser.exit(1, "Audit verification: FAILED\n")
+        print("Audit verification: PASS")
         return
 
     output = args.output or args.estate / "Output"

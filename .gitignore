@@ -8,6 +8,7 @@ dist/
 *.egg-info/
 .coverage
 htmlcov/
+tmp/
 
 # Local source documents may contain confidential financial information.
 SampleEstates/

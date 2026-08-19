@@ -1,63 +1,43 @@
-# Codex CLI handoff prompt
+# Codex handoff prompt
 
-Copy the following prompt into a high-capability Codex CLI session opened at the Fiducia repository root.
+Copy the following prompt into a high-capability Codex session opened at the Fiducia repository root.
 
 ---
 
-You are taking over implementation of Fiducia in `C:\Users\mhorw\repos\Fiducia`.
+You are taking over implementation of Fiducia. Start from the repository root.
 
-Work autonomously and implement the next milestone; do not stop after producing another plan. Start by reading `AGENTS.md`, then every document in its required read order. Inspect the code and synthetic fixture, but obey the privacy boundary: do not inspect, parse, quote, modify, or otherwise use anything in `SampleEstates/`. Use only `SampleMatters/FloridaTrustSynthetic` and other unmistakably fictional fixtures.
+Work autonomously and implement the current milestone; do not stop after producing another plan. Start by reading `AGENTS.md`, then every document in its required read order. `docs/PRODUCT_VISION.md` controls product scope and `docs/IMPLEMENTATION_HANDOFF.md` controls architecture and current work. Obey the privacy boundary: do not inspect, parse, quote, copy, rename, modify, or otherwise use anything in `SampleEstates/`. Use only unmistakably fictional data in `SampleMatters/` and tests.
 
-First establish and report the baseline:
+First establish the baseline:
 
 1. Run `python -m unittest discover -s tests -v`.
 2. Run `python -m compileall -q fiducia tests`.
 3. Run `python -m fiducia.cli build SampleMatters\FloridaTrustSynthetic`.
-4. Verify every hash listed in the generated audit manifest.
-5. Inspect repository status and preserve all pre-existing user changes. If this folder is not a Git repository, say so before editing; do not initialize Git without my approval.
+4. Run `python -m fiducia.cli verify SampleMatters\FloridaTrustSynthetic` and verify every listed hash.
+5. Inspect repository status and preserve all pre-existing user changes.
 
-Primary objective: complete Milestone 1, “durable trust domain,” from `docs/IMPLEMENTATION_HANDOFF.md` while preserving the current synthetic output semantically.
+Milestone 1 and the first narrow generic mapped-CSV preservation/reconciliation slice are implemented. The primary objective is now Milestone 2: move from generic bank/custody rows to reviewable canonical-event proposals, statement coverage, cross-file duplicate handling, transfer matching, and exact multi-account cash reconciliation with fictional fixtures. If that gate is green, begin the first generic brokerage/lot slice: trades, settlement cash, fees, income, holdings, lots, carrying-value relief, and month-by-month position reconciliation. Do not begin institution-specific parsing until the generic contracts are green.
 
-Required deliverables:
+Required behavior:
 
-- typed models for Matter, GoverningDirective, SourceDocument, ExtractedRecord, EconomicEvent, Posting, AssetLot, CarryingValueEntry, Valuation, AllocationDecision, ProjectionDecision, and ReportSnapshot;
-- an explicit, versioned SQLite schema and migration mechanism;
-- append-only revision/supersession behavior for facts, events, decisions, approvals, and snapshots;
-- immutable source metadata with SHA-256, importer/parser ID and version, raw record pointer, and correction lineage;
-- deterministic IDs for reproducible imports and snapshots, with UUID-capable production identity where appropriate;
-- Gate 0 trust-intake validation that blocks report eligibility when a required legal or ownership fact is missing;
-- a clear separation among canonical postings, income/principal allocation, report projection, carrying value, and current valuation;
-- adaptation of the existing synthetic pipeline through the new domain/persistence boundary, with no material change to its Summary or Schedules A-E;
-- unit, migration, invariant, negative, and characterization tests, including failure for incomplete trust facts, attempted in-place mutation, unbalanced postings, and unsupported inputs; and
-- updated documentation that matches the implementation exactly.
+- preserve immutable source file hashes, exact raw rows, pointers, importer/parser IDs and versions, deterministic IDs, and correction lineage;
+- use `Decimal` for money and exact quantities;
+- create balanced postings for every accepted economic event;
+- retain both sides of internal transfers while preventing them from becoming external receipts/disbursements;
+- reject duplicates deterministically across files and revisions;
+- reconcile opening balance plus activity to closing balance for every account and covered statement period;
+- keep ingestion/event proposals separate from income-principal allocation and report projection;
+- never use balancing plugs, generic fallback classifications, unexplained aggregates, or AI confidence to force acceptance;
+- fail closed with precise review blockers for unknown, unsupported, ambiguous, incomplete, or conflicting data;
+- preserve the characterized synthetic Summary and Schedules A–E semantically;
+- keep rules and report profiles immutable, effective-dated, versioned, and fully hashed;
+- render only from a frozen validated snapshot; and
+- add unit, invariant, negative, replay, reconciliation, migration, and characterization tests with fictional fixtures.
 
-Implementation constraints:
+If legal selection logic, allocations, notices, or report requirements change, verify them against current official primary sources and update authority metadata, documentation, executable definitions, positive tests, and negative/fail-closed tests together. Do not claim legal compliance. The research rule/report packages remain unapproved by qualified Florida counsel.
 
-- Use Decimal for all monetary values and exact quantities.
-- One economic event must have balanced postings.
-- Never use balancing plugs or generic fallback classifications.
-- Unsupported or ambiguous facts must fail closed as review blockers.
-- Rules and report profiles must remain effective-dated, immutable, versioned packages.
-- Rendering must remain a pure projection of a frozen validated snapshot.
-- Preserve source-to-event-to-decision-to-report traceability and correction lineage.
-- Do not claim that passing tests establish legal compliance; current legal rule and report packs remain drafts pending qualified Florida-counsel approval.
-- Do not add account aggregation, institution-specific parsers, tax preparation, autogenerated legal notices, multi-state claims, or desktop UI yet.
-- If you change legal logic, verify it against current official primary sources and update authority metadata, documentation, and positive/negative rule fixtures together.
+Do not add direct account aggregation, tax-return preparation, autogenerated legal advice or notices, multi-state claims, or desktop UI polish yet. Do not manually edit fixture `Output/`; regenerate it through the CLI.
 
-Acceptance gate for Milestone 1:
-
-- all existing and new tests pass;
-- the synthetic fixture builds through the new architecture;
-- the Summary and Schedules A-E are semantically unchanged;
-- all events balance and all current validation gates pass;
-- a fresh database can be migrated from zero and an existing schema can be upgraded idempotently;
-- approved records cannot be mutated in place and replacements retain lineage;
-- deleting one required Gate 0 fact blocks report generation with a precise, actionable exception;
-- snapshot and audit hashes are deterministic and independently verified; and
-- no real/local statement material appears in tracked files, tests, logs, or outputs.
-
-If—and only if—Milestone 1 is fully green, begin the first narrow slice of Milestone 2: a generic mapped CSV importer that preserves immutable raw rows and provenance, rejects duplicates deterministically, never relies on aggregates or residual plugs, and proves exact cash reconciliation with fictional fixtures. Do not begin institution-specific parsing.
-
-At the end, rerun the complete verification suite and give me: the architecture actually implemented, migration/schema details, files changed, test/build results, preserved output invariants, unresolved risks, and the exact next work order. Surface blockers with evidence, but otherwise keep implementing until the acceptance gate is met.
+At the end, rerun the complete verification suite and report: architecture implemented, files changed, exact test/build/verify results, preserved invariants, unsupported cases, risks, and the exact next work order. Surface genuine blockers with evidence; otherwise continue until the acceptance gate is met.
 
 ---

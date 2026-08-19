@@ -1,6 +1,6 @@
 # Florida legal authority and executable rule matrix
 
-Status date: **August 13, 2026**  
+Status date: **August 17, 2026**
 Product profiles: **Florida trust accounting first; Florida probate-estate accounting preserved over the shared ledger**  
 Purpose: engineering specification, not legal advice. Every production rule pack and release must be approved by qualified Florida counsel.
 
@@ -14,7 +14,7 @@ The synthetic trust pipeline implements a small, explicit subset as a draft engi
 
 | Layer | Governs | Primary authority | Product responsibility |
 |---|---|---|---|
-| Trust-report presentation | What a trust accounting must disclose; conditional beneficiary/limitation notices | Fla. Stat. §§ 736.0813, 736.08135, 736.1008 | Project itemized economic events into a reasonably understandable trust report; select only approved notice components whose prerequisites are proven |
+| Trust-report presentation and delivery workflow | What a trust accounting must disclose; conditional limitation, settlement, and discharge processes | Fla. Stat. §§ 736.0813, 736.08135, 736.1008; ch. 2026-54 creating § 736.10081 | Project itemized economic events into a reasonably understandable trust report; select only approved workflow and notice components whose applicability and prerequisites are proven |
 | Probate court-accounting presentation | What a probate accounting must disclose and how Summary/Schedules A-E relate | Fla. Prob. R. 5.346 and Appendices A-B | Project correctly classified, itemized economic events into the court profile; provide verification block |
 | Fiduciary income/principal allocation | Whether each receipt, expense, disbursement, accrual, allowance, and qualifying adjustment is income, principal, or split | Fla. Stat. ch. 738 | Apply governing-instrument terms first, then the applicable effective-dated statutory rule; preserve authority and judgment |
 
@@ -80,9 +80,13 @@ Fiduciary accounting income under chapter 738 is not the same thing as federal t
 
 [Fla. Stat. § 736.08135](https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0736/Sections/0736.08135.html) requires a reasonably understandable trust report showing transactions, realized gains/losses, receipts/disbursements, two values for assets, liabilities, significant non-accountable changes, and income/principal allocation when beneficiary interests are affected. A final accounting must include a plan for undistributed assets. Section 736.0813 generally requires accountings to qualified beneficiaries at least annually for an irrevocable trust and on termination or trustee change, subject to its exceptions and waivers.
 
-`fl_trust` is the first complete vertical. It uses the shared canonical ledger and Chapter 738 engine but owns its legal intake, annual/final workflow, beneficiary delivery, liability/non-accountable-change disclosures, and conditional notice logic. It must not reuse probate captions, petitions, objection language, verification, or discharge workflow.
+Chapter 2026-54, approved and effective April 29, 2026, created § 736.10081. It supplies an additional nonjudicial settlement-and-discharge path only when its applicability and prerequisites are met. The act applies to trusts that are irrevocable or become irrevocable on or after April 29, 2026; the [official Senate bill summary](https://www.flsenate.gov/Committees/billsummaries/2026/html/895) explains this as currently irrevocable trusts plus trusts that become irrevocable after the effective date. Among other requirements, the trustee must be in substantial compliance with § 736.0813; the trust must terminate or the trustee must resign or be removed after the six-month acceptance condition; the disclosure document must contain the required trustee information, distribution plan, debts/expenses/taxes, reserve, applicable accounting, status statement, and statutory notice; it must be sent to the specified recipients using the required delivery process; and no timely written objection may be received. The statute's 60-day objection period is therefore not a general trust-accounting objection period and must never be inserted merely because an accounting is final.
 
-The Estateably/Florida Lawyers Support Services sample reviewed in [REFERENCE_OUTPUT_REVIEW.md](REFERENCE_OUTPUT_REVIEW.md) is secondary vendor material. It corroborates a familiar Summary/A-E presentation but has no place in the authority-precedence chain. Its trust-specific § 736.1008 notice, example classifications, wording, and mixed 2023-2026 accounting period must not be imported as rules.
+Section 736.1008 remains a separate limitation mechanism for adequately disclosed matters and generally uses a six-month period when its disclosure-document and notice requirements are satisfied. Fiducia must model §§ 736.1008 and 736.10081 as different workflows with different applicability, facts, recipients, notices, and effects. The 2018 synthetic trust is currently irrevocable and therefore within the new act's trust-type scope, but its annual accounting has no termination or trustee resignation/removal trigger and requests neither workflow.
+
+`fl_trust` is the complete first product target. Its current executable rule/report subset remains research-stage. It uses the shared canonical ledger and Chapter 738 engine but owns its legal intake, annual/final workflow, beneficiary delivery, liability/non-accountable-change disclosures, and conditional notice logic. It must not reuse probate captions, petitions, objection language, verification, or discharge workflow.
+
+The Estateably/Florida Lawyers Support Services sample reviewed in [REFERENCE_OUTPUT_REVIEW.md](REFERENCE_OUTPUT_REVIEW.md) is secondary vendor material. It corroborates a familiar Summary/A-E presentation but has no place in the authority-precedence chain. Its trust-specific notice cites § 736.1008 while using a 60-day period; that pairing is not supported by the current text of § 736.1008. Section 736.10081 now supplies a conditional 60-day process for a narrower class of trusts and events, but the sample's example classifications, wording, and mixed 2023-2026 accounting period still must not be imported as rules.
 
 ## Authoritative source register
 
@@ -90,12 +94,14 @@ The Estateably/Florida Lawyers Support Services sample reviewed in [REFERENCE_OU
 |---|---|---|---|
 | Ch. 2024-216, Laws of Florida | Effective 2025-01-01 | [Session law](https://laws.flrules.org/2024/216) | Enactment and transition basis |
 | Fla. Stat. ch. 738 (2025 statutes) | Events after 2025-01-01; retrieved 2026-08-13 | [Entire chapter](https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0738/0738.html) | Current allocation law |
+| Ch. 2026-54, Laws of Florida | Approved/effective 2026-04-29; retrieved 2026-08-17 | [Session law](https://laws.flrules.org/2026/54) | Creates § 736.10081; controls its text and stated applicability |
 | Florida Probate Rules | Updated 2026-07-16; retrieved 2026-08-13 | [Official Florida Bar PDF](https://www-media.floridabar.org/uploads/2026/07/Probate-Rules-07-16-26.pdf) | Probate profile: Rules 5.340, 5.345, 5.346, 5.400-.401 and Appendices |
 | SC2025-1478 | Opinion issued 2026-06-25; effective 2026-10-01 | [Official Supreme Court opinion](https://flcourts-media.flcourts.gov/content/download/2490545/opinion/Opinion_SC2025-1478.pdf) | Future-effective probate rule changes; no Rule 5.346 change |
 | Fla. Stat. § 733.604 | 2025 statutes; retrieved 2026-08-13 | [Official statute](https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0733/Sections/0733.604.html) | Inventory valuation and confidentiality |
 | Fla. Stat. § 736.0813 | 2025 statutes; retrieved 2026-08-13 | [Official statute](https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0736/Sections/0736.0813.html) | Trust duty, frequency, recipients, exceptions, and waivers |
 | Fla. Stat. § 736.08135 | 2025 statutes; retrieved 2026-08-13 | [Official statute](https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0736/Sections/0736.08135.html) | Trust-accounting content requirements |
 | Fla. Stat. § 736.1008 | 2025 statutes; retrieved 2026-08-13 | [Official statute](https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0736/Sections/0736.1008.html) | Trust limitation-notice eligibility, content, and delivery logic |
+| Fla. Stat. § 736.10081 | Created 2026-04-29; retrieved 2026-08-17 | [Official session law text](https://laws.flrules.org/2026/54) | Conditional nonjudicial settlement/discharge, disclosure, recipients, 60-day objection, and applicability |
 
 ## Rule-update protocol
 

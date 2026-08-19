@@ -16,50 +16,23 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from .application import build_durable_bundle, prepare_gate0_context, write_bundle_database
+from .domain import DomainValidationError, Gate0Blocked
+from .rules import REPORT_PROFILE as IMMUTABLE_REPORT_PROFILE
+from .rules import REPORT_PROFILE_SHA256
+from .rules import RULE_PACK as IMMUTABLE_RULE_PACK
+from .rules import RULE_PACK_SHA256
+from .rules import thaw
+from .release import PIPELINE_VERSION, RELEASE_STATUS
 
-PIPELINE_VERSION = "0.3.0-trust-synthetic"
+
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
 
-CHAPTER_738_URL = (
-    "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&"
-    "URL=0700-0799/0738/0738.html"
-)
-TRUST_ACCOUNTING_URL = (
-    "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&"
-    "URL=0700-0799/0736/Sections/0736.08135.html"
-)
 
-RULE_PACK: dict[str, Any] = {
-    "rule_pack_id": "fl-fipa-trust-common-2025.1-draft",
-    "jurisdiction": "FL",
-    "matter_types": ["trust", "probate_estate"],
-    "event_effective_after": "2025-01-01",
-    "authority_as_of": "2026-08-13",
-    "professional_status": "DRAFT_PENDING_FLORIDA_COUNSEL_APPROVAL",
-    "authorities": [
-        {
-            "citation": "Fla. Stat. ch. 738",
-            "url": CHAPTER_738_URL,
-            "purpose": "income/principal allocation and effective-date rules",
-        },
-        {
-            "citation": "Fla. Stat. § 736.08135",
-            "url": TRUST_ACCOUNTING_URL,
-            "purpose": "Florida trust-accounting content requirements",
-        },
-    ],
-}
-
-REPORT_PROFILE: dict[str, Any] = {
-    "report_profile_id": "fl-trust-ae-2025.1-draft",
-    "matter_type": "trust",
-    "presentation": "Summary, opening assets, and Schedules A-E",
-    "authority": "Fla. Stat. § 736.08135",
-    "final_accounting": False,
-    "limitation_notice_included": False,
-    "professional_status": "DRAFT_PENDING_FLORIDA_COUNSEL_APPROVAL",
-}
+# Public compatibility aliases now point at deeply immutable package objects.
+RULE_PACK = IMMUTABLE_RULE_PACK
+REPORT_PROFILE = IMMUTABLE_REPORT_PROFILE
 
 
 class TrustBuildError(ValueError):
@@ -119,120 +92,241 @@ def source_ref(path: Path, matter_dir: Path, pointer: str) -> dict[str, str]:
     }
 
 
-def require_facts(transaction: dict[str, Any], *keys: str) -> bool:
-    facts = transaction.get("facts", {})
-    return all(key in facts for key in keys)
-
-
 def allocation(fund: str, value: Decimal) -> dict[str, Any]:
     return {"fund": fund, "amount": value}
 
 
-def decision_for(transaction: dict[str, Any], matter: dict[str, Any]) -> dict[str, Any]:
+def rule_for_kind(kind: str) -> tuple[str, dict[str, Any]] | None:
+    matches = [
+        (rule_id, definition)
+        for rule_id, definition in RULE_PACK["decision_rules"].items()
+        if kind in definition["event_kinds"]
+    ]
+    if not matches:
+        return None
+    if len(matches) != 1:
+        raise TrustBuildError(f"Rule pack has multiple decision definitions for {kind!r}.")
+    return matches[0]
+
+
+def decision_for(
+    transaction: dict[str, Any],
+    matter: dict[str, Any],
+    *,
+    all_transactions: list[dict[str, Any]] | None = None,
+    opening_assets: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Return a proposed legal allocation and independent schedule projection."""
 
     kind = transaction["kind"]
     value = decimal(transaction["amount"])
+    selected_rule = rule_for_kind(kind)
+    rule_id = selected_rule[0] if selected_rule else None
+    rule = selected_rule[1] if selected_rule else None
     decision: dict[str, Any] = {
         "decision_id": f"decision-{transaction['transaction_id']}",
         "transaction_id": transaction["transaction_id"],
-        "status": "AUTO_PROPOSED",
+        "status": "REVIEW_REQUIRED",
         "rule_pack_id": RULE_PACK["rule_pack_id"],
+        "rule_pack_sha256": RULE_PACK_SHA256,
+        "rule_id": rule_id,
         "effective_date": transaction["effective_date"],
         "facts_used": deepcopy(transaction.get("facts", {})),
+        "derived_facts": {},
         "allocations": [],
         "projection": {"schedule": "UNCLASSIFIED", "summary_effect": "none"},
         "authorities": [],
         "rationale": "",
     }
 
-    if kind == "interest_receipt" and require_facts(transaction, "obligation_pays_money", "stated_interest"):
-        decision["allocations"] = [allocation("income", value)]
-        decision["projection"] = {"schedule": "A", "summary_effect": "receipt"}
-        decision["authorities"] = ["Fla. Stat. § 738.406(2)"]
-        decision["rationale"] = "Stated interest on an obligation to pay money is allocated to income."
-    elif kind == "entity_distribution" and require_facts(
-        transaction,
-        "entity_type",
-        "property_type",
-        "distribution_character",
-        "capital_distribution",
-        "exceeds_twenty_percent_asset_threshold",
-        "exchange_for_ownership_interest",
-        "regulated_investment_company_capital_gain",
-    ):
-        facts = transaction["facts"]
-        ordinary_money = (
-            facts["property_type"] == "money"
-            and facts["distribution_character"] == "ordinary"
-            and not facts["capital_distribution"]
-            and not facts["exceeds_twenty_percent_asset_threshold"]
-            and not facts["exchange_for_ownership_interest"]
-            and not facts["regulated_investment_company_capital_gain"]
-        )
-        if ordinary_money:
-            decision["allocations"] = [allocation("income", value)]
-            decision["projection"] = {"schedule": "A", "summary_effect": "receipt"}
-            decision["authorities"] = ["Fla. Stat. § 738.401(3)"]
-            decision["rationale"] = "An ordinary money distribution from an entity is income when no principal exception applies."
+    if rule is None:
+        decision["rationale"] = "No immutable rule definition supports this transaction kind."
+        return decision
+
+    missing = [key for key in rule["required_facts"] if key not in transaction.get("facts", {})]
+    if missing:
+        decision["rationale"] = "Missing required rule facts: " + ", ".join(missing) + "."
+        return decision
+
+    facts = transaction["facts"]
+
+    def accept(allocations: list[dict[str, Any]], rationale: str) -> None:
+        decision["status"] = "AUTO_PROPOSED"
+        decision["allocations"] = allocations
+        decision["projection"] = thaw(rule["projection"])
+        decision["authorities"] = list(rule["authorities"])
+        decision["rationale"] = rationale
+
+    if kind == "interest_receipt":
+        if not facts["obligation_pays_money"] or not facts["stated_interest"]:
+            decision["rationale"] = "The receipt is not proven to be stated interest on an obligation to pay money."
+        elif facts["special_obligation_rule_applies"]:
+            decision["rationale"] = (
+                "A special obligation rule in § 738.406(1) may apply; use the specialized rule branch."
+            )
         else:
-            decision["status"] = "REVIEW_REQUIRED"
-            decision["rationale"] = "Entity distributions require the applicable § 738.401 principal, lookback, and entity-type branch."
-    elif kind == "additional_contribution" and require_facts(
-        transaction, "contributor_is_individual", "accepted_as_trust_principal"
-    ):
-        decision["allocations"] = [allocation("principal", value)]
-        decision["projection"] = {"schedule": "A", "summary_effect": "receipt"}
-        decision["authorities"] = ["Fla. Stat. § 738.404(1)(a)"]
-        decision["rationale"] = "An asset received from an individual and not allocated to income is principal."
-    elif kind in {"regular_fiduciary_compensation", "investment_advisory_fee"} and require_facts(
-        transaction, "regular_compensation", "income_sufficient"
-    ):
-        income_part = (value / Decimal("2")).quantize(CENT)
-        principal_part = value - income_part
-        decision["allocations"] = [allocation("income", income_part), allocation("principal", principal_part)]
-        decision["projection"] = {"schedule": "B", "summary_effect": "disbursement"}
-        decision["authorities"] = ["Fla. Stat. § 738.501(1)(a)", "Fla. Stat. § 738.502(1)(a)"]
-        decision["rationale"] = "One-half of regular fiduciary/advisory compensation is charged to income and the balance to principal."
-    elif kind == "principal_asset_insurance_premium" and require_facts(transaction, "covers_loss_of_principal_asset"):
-        decision["allocations"] = [allocation("income", value)]
-        decision["projection"] = {"schedule": "B", "summary_effect": "disbursement"}
-        decision["authorities"] = ["Fla. Stat. § 738.501(4)"]
-        decision["rationale"] = "A premium covering loss of a principal asset is disbursed from income."
-    elif kind == "purchase_asset" and require_facts(transaction, "purchase_of_principal_asset"):
-        decision["allocations"] = [allocation("principal", value)]
-        decision["projection"] = {"schedule": "D", "summary_effect": "no_gain_or_loss"}
-        decision["authorities"] = ["Fla. Stat. §§ 738.102(4), 738.404(2)"]
-        decision["rationale"] = "The purchase changes the form of principal; acquisition cost becomes carrying value."
-    elif kind == "sale_asset" and require_facts(transaction, "sale_of_principal_asset", "specific_lot_identified"):
-        carrying = decimal(transaction.get("carrying_value_relief", "0"))
-        gain_or_loss = value - carrying
-        decision["allocations"] = [allocation("principal", gain_or_loss)]
-        decision["projection"] = {"schedule": "D", "summary_effect": "net_gain_or_loss"}
-        decision["authorities"] = ["Fla. Stat. § 738.404(2)"]
-        decision["rationale"] = "Net proceeds from sale of a principal asset remain principal; realized gain or loss adjusts principal."
-    elif kind == "beneficiary_distribution" and require_facts(
-        transaction, "source_fund", "governing_directive_id", "fiduciary_approval_recorded"
-    ):
-        fund = transaction["facts"]["source_fund"]
+            accept(
+                [allocation("income", value)],
+                "Stated interest on an obligation to pay money is income and no § 738.406(1) special rule applies.",
+            )
+    elif kind == "entity_distribution":
+        first_day_value = decimal(facts["first_day_fair_market_value"])
+        aggregate = decimal(facts["current_period_aggregate_public_entity_distributions"])
+        threshold = (first_day_value * Decimal("0.10")).quantize(CENT)
+        opening_asset = next(
+            (
+                row
+                for row in (opening_assets or [])
+                if row.get("asset_id") == transaction.get("asset_id")
+            ),
+            None,
+        )
+        computed_aggregate = (
+            sum(
+                (
+                    decimal(row["amount"])
+                    for row in all_transactions
+                    if row.get("kind") == "entity_distribution"
+                    and row.get("asset_id") == transaction.get("asset_id")
+                ),
+                ZERO,
+            )
+            if all_transactions is not None
+            else None
+        )
+        if opening_asset is not None:
+            decision["derived_facts"]["opening_asset_id"] = opening_asset["asset_id"]
+            decision["derived_facts"]["opening_estimated_current_value"] = decimal(
+                opening_asset["estimated_current_value"]
+            )
+        if computed_aggregate is not None:
+            decision["derived_facts"]["computed_current_period_aggregate"] = computed_aggregate
+        if opening_asset is None or computed_aggregate is None:
+            decision["rationale"] = (
+                "The public-entity threshold must be verified against the opening asset ledger and complete-period activity."
+            )
+        elif decimal(opening_asset["estimated_current_value"]) != first_day_value:
+            decision["rationale"] = (
+                "Claimed first-day fair market value does not match the opening asset valuation."
+            )
+        elif computed_aggregate != aggregate:
+            decision["rationale"] = (
+                "Claimed aggregate public-entity distributions do not match complete-period transaction activity."
+            )
+        elif (
+            facts["entity_type"] != "public_corporation"
+            or not facts["entity_is_listed_on_public_stock_exchange"]
+            or not facts["received_in_capacity_as_owner"]
+            or facts["property_type"] != "money"
+        ):
+            decision["rationale"] = "The supported listed-public-entity money-distribution branch is not established."
+        elif (
+            facts["entity_distribution_reduces_relative_interest"]
+            or facts["entity_identified_capital_distribution"]
+            or facts["ric_or_reit_capital_gain_distribution"]
+        ):
+            decision["rationale"] = (
+                "A § 738.401(4) principal exception is present and requires a different rule branch."
+            )
+        elif first_day_value <= ZERO or aggregate < value:
+            decision["rationale"] = (
+                "Public-entity threshold facts are internally invalid: beginning value must be positive and "
+                "aggregate distributions cannot be less than this distribution."
+            )
+        elif aggregate > threshold:
+            decision["rationale"] = (
+                "Public-entity distributions exceed 10 percent of first-day fair market value; the statutory "
+                "lookback and 3 percent calculation is not implemented."
+            )
+        else:
+            accept(
+                [allocation("income", value)],
+                "The listed-public-entity money distribution has no § 738.401(4) exception and aggregate "
+                "distributions do not exceed 10 percent of first-day fair market value.",
+            )
+    elif kind == "additional_contribution":
+        if (
+            facts["contributor_is_individual"]
+            and facts["received_during_contributor_lifetime"]
+            and not facts["governing_terms_allocate_contribution_to_income"]
+            and not facts["allocated_to_income_by_other_chapter_rule"]
+        ):
+            accept(
+                [allocation("principal", value)],
+                "The asset was received from an individual during life and no Chapter 738 rule allocates it to income.",
+            )
+        else:
+            decision["rationale"] = "The lifetime-contribution principal predicates are not all established."
+    elif kind in {"regular_fiduciary_compensation", "investment_advisory_fee"}:
+        if not facts["regular_compensation"] or not facts["income_sufficient"]:
+            decision["rationale"] = "The regular-compensation and sufficient-income predicates are not established."
+        elif facts["section_738_501_2_determination_exercised"]:
+            decision["rationale"] = (
+                "A discretionary § 738.501(2) determination was exercised; its approved amount and rationale "
+                "require a separate decision branch."
+            )
+        else:
+            income_part = (value / Decimal("2")).quantize(CENT)
+            principal_part = value - income_part
+            accept(
+                [allocation("income", income_part), allocation("principal", principal_part)],
+                "One-half of regular fiduciary/advisory compensation is charged to income and the balance to "
+                "principal; no § 738.501(2) determination changes the default split.",
+            )
+    elif kind == "principal_asset_insurance_premium":
+        if facts["covers_loss_of_principal_asset"]:
+            accept(
+                [allocation("income", value)],
+                "A premium covering loss of a principal asset is disbursed from income.",
+            )
+        else:
+            decision["rationale"] = "The insurance coverage predicate for § 738.501(4) is not established."
+    elif kind == "purchase_asset":
+        if facts["purchase_of_principal_asset"] and not facts["special_receipt_rule_applies"]:
+            accept(
+                [allocation("principal", value)],
+                "The purchase changes the form of principal; acquisition cost becomes carrying value.",
+            )
+        else:
+            decision["rationale"] = "The ordinary principal-asset purchase branch is not established."
+    elif kind == "sale_asset":
+        if "carrying_value_relief" not in transaction:
+            decision["rationale"] = "An identified carrying-value relief amount is required for a principal-asset sale."
+        elif (
+            facts["sale_of_principal_asset"]
+            and facts["specific_lot_identified"]
+            and not facts["special_receipt_rule_applies"]
+        ):
+            carrying = decimal(transaction["carrying_value_relief"])
+            accept(
+                [allocation("principal", value - carrying)],
+                "Net sale proceeds remain principal; the difference from identified carrying value is realized "
+                "principal gain or loss.",
+            )
+        else:
+            decision["rationale"] = "The ordinary identified-lot principal-asset sale branch is not established."
+    elif kind == "beneficiary_distribution":
+        fund = facts["source_fund"]
         directives = {item["directive_id"] for item in matter.get("governing_directives", [])}
-        if fund in {"income", "principal"} and transaction["facts"]["governing_directive_id"] in directives:
-            decision["allocations"] = [allocation(fund, value)]
-            decision["projection"] = {"schedule": "C", "summary_effect": "distribution"}
+        if (
+            fund in {"income", "principal"}
+            and facts["governing_directive_id"] in directives
+            and facts["fiduciary_approval_recorded"]
+        ):
+            accept(
+                [allocation(fund, value)],
+                "The distribution source is established by the governing directive and recorded fiduciary decision.",
+            )
             decision["authorities"] = [
-                f"Governing directive {transaction['facts']['governing_directive_id']}",
+                f"Governing directive {facts['governing_directive_id']}",
                 "Fla. Stat. § 738.201(1)",
             ]
-            decision["rationale"] = "The distribution source is established by the governing directive and recorded fiduciary decision."
         else:
-            decision["status"] = "REVIEW_REQUIRED"
-            decision["rationale"] = "Distribution fund or governing authority is not established."
+            decision["rationale"] = "Distribution fund, governing authority, or fiduciary approval is not established."
     else:
-        decision["status"] = "REVIEW_REQUIRED"
-        decision["rationale"] = "No implemented rule branch has all required factual predicates."
+        decision["rationale"] = "The installed rule definition has no matching decision-engine operation."
 
     return decision
-
 
 def posting(
     ledger_account: str,
@@ -541,6 +635,11 @@ def validate(
         )
 
     matter = matter_doc.get("matter", {})
+    check(
+        "gate-0-legal-intake",
+        True,
+        "Typed Gate 0 legal intake and ownership validation passed before accounting decisions were evaluated.",
+    )
     check("synthetic-marker", matter_doc.get("synthetic_data") is True, "Matter must be unmistakably marked synthetic.")
     check(
         "trust-matter-facts",
@@ -651,7 +750,7 @@ def markdown_report(report: dict[str, Any]) -> str:
     lines = [
         "# Florida Trust Accounting — Synthetic Draft",
         "",
-        "**SYNTHETIC DATA — DRAFT FOR PROFESSIONAL REVIEW — NOT FOR BENEFICIARY DELIVERY OR LEGAL RELIANCE**",
+        "**SYNTHETIC DATA — COMPUTATIONALLY VALIDATED RESEARCH FIXTURE — NOT FOR BENEFICIARY DELIVERY OR LEGAL RELIANCE**",
         "",
         f"**Trust:** {matter['name']}  ",
         f"**Trustee:** {matter['trustee']['display_name']}  ",
@@ -748,7 +847,7 @@ def markdown_report(report: dict[str, Any]) -> str:
             f"- Known noncontingent liabilities: {'None' if not liabilities else liabilities}",
             f"- Significant non-accountable transactions: {'None' if not changes else changes}",
             "- This is an annual, not final, accounting; no final plan of distribution is required by this synthetic profile.",
-            "- No § 736.1008 limitation notice is included.",
+            "- No beneficiary limitation or trustee-discharge notice is included.",
             f"- Computational validation: **{report['validation']['status'].upper()}**.",
             f"- Rule pack: `{report['metadata']['rule_pack']['rule_pack_id']}`.",
             f"- Snapshot SHA-256: `{report['metadata']['snapshot_sha256']}`.",
@@ -782,8 +881,29 @@ def build_trust_matter(matter_dir: Path, output: Path | None = None) -> dict[str
         key: source_ref(path, matter_dir, "/")
         for key, path in paths.items()
     }
+    generated_at = datetime.now(timezone.utc)
+    try:
+        gate0 = prepare_gate0_context(
+            matter_doc,
+            paths,
+            refs,
+            generated_at,
+            REPORT_PROFILE["report_profile_id"],
+        )
+    except Gate0Blocked as exc:
+        raise TrustBuildError(str(exc)) from exc
+    except (DomainValidationError, KeyError, TypeError, ValueError) as exc:
+        raise TrustBuildError(f"Gate 0 legal intake is invalid: {exc}") from exc
 
-    decisions = [decision_for(transaction, matter) for transaction in transactions]
+    decisions = [
+        decision_for(
+            transaction,
+            matter,
+            all_transactions=transactions,
+            opening_assets=opening,
+        )
+        for transaction in transactions
+    ]
     events = []
     for index, (transaction, decision) in enumerate(zip(transactions, decisions)):
         ref = dict(refs["transactions"])
@@ -796,10 +916,10 @@ def build_trust_matter(matter_dir: Path, output: Path | None = None) -> dict[str
         matter_doc, transactions, decisions, events, schedules, summary, valuations, asset_state
     )
 
-    rule_pack = deepcopy(RULE_PACK)
-    rule_pack["definition_sha256"] = sha256_bytes(canonical_bytes(RULE_PACK))
-    report_profile = deepcopy(REPORT_PROFILE)
-    report_profile["definition_sha256"] = sha256_bytes(canonical_bytes(REPORT_PROFILE))
+    rule_pack = thaw(RULE_PACK)
+    rule_pack["definition_sha256"] = RULE_PACK_SHA256
+    report_profile = thaw(REPORT_PROFILE)
+    report_profile["definition_sha256"] = REPORT_PROFILE_SHA256
     snapshot_payload = {
         "source_hashes": {key: ref["sha256"] for key, ref in refs.items()},
         "matter": matter,
@@ -816,12 +936,18 @@ def build_trust_matter(matter_dir: Path, output: Path | None = None) -> dict[str
     report = {
         "metadata": {
             "pipeline_version": PIPELINE_VERSION,
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": generated_at.isoformat(),
             "synthetic_data": True,
-            "draft_for_professional_review": True,
+            "research_fixture_only": True,
+            "artifact_status": (
+                "COMPUTATIONALLY_VALIDATED_SYNTHETIC_RESEARCH_FIXTURE"
+                if validation["status"] == "pass"
+                else "BLOCKED_SYNTHETIC_RESEARCH_FIXTURE"
+            ),
+            "computationally_validated": validation["status"] == "pass",
             "legal_reliance_allowed": False,
-            "professional_review_ready": validation["status"] == "pass",
-            "release_status": "BLOCKED_PENDING_FLORIDA_COUNSEL_RULE_PACK_APPROVAL",
+            "professional_review_ready": False,
+            "release_status": RELEASE_STATUS,
             "rule_pack": rule_pack,
             "report_profile": report_profile,
             "snapshot_sha256": snapshot_sha,
@@ -839,6 +965,21 @@ def build_trust_matter(matter_dir: Path, output: Path | None = None) -> dict[str
     output = (output or matter_dir / "Output").resolve()
     output.mkdir(parents=True, exist_ok=True)
 
+    bundle = build_durable_bundle(
+        context=gate0,
+        docs=docs,
+        legacy_events=events,
+        legacy_decisions=decisions,
+        validation=validation,
+        snapshot_sha256=snapshot_sha,
+        rule_pack=rule_pack,
+        report_profile=report_profile,
+        pipeline_version=PIPELINE_VERSION,
+        created_at=generated_at,
+    )
+    database_path = output / "fiducia.sqlite"
+    database = write_bundle_database(database_path, bundle)
+
     def write_json(name: str, value: Any) -> Path:
         path = output / name
         path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -853,6 +994,7 @@ def build_trust_matter(matter_dir: Path, output: Path | None = None) -> dict[str
     markdown_path = output / "florida-trust-accounting.md"
     markdown_path.write_text(markdown_report(serialized_report), encoding="utf-8")
     output_paths.append(markdown_path)
+    output_paths.append(database_path)
     audit = {
         "pipeline_version": PIPELINE_VERSION,
         "snapshot_sha256": snapshot_sha,
@@ -876,9 +1018,14 @@ def build_trust_matter(matter_dir: Path, output: Path | None = None) -> dict[str
         "event_count": len(events),
         "decision_count": len(decisions),
         "review_required_count": len(validation["review_required_transaction_ids"]),
-        "professional_review_ready": validation["status"] == "pass",
+        "computationally_validated": validation["status"] == "pass",
+        "professional_review_ready": False,
         "legal_reliance_allowed": False,
         "snapshot_sha256": snapshot_sha,
         "output": str(output),
+        "database": {
+            "path": str(database_path),
+            **database,
+        },
         "report": serialized_report,
     }

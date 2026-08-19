@@ -133,7 +133,8 @@ def parse_brokerage(path: Path, estate: Path) -> Statement:
         values.append(("Unresolved parser residual - not a fiduciary transaction", residual, "UNRESOLVED", "parser_residual_pending_detail", True))
     account_match = re.search(r"(\d{4}-\d{4}|XXXX-X\d{3})", compact)
     raw_account = account_match.group(1) if account_match else "903"
-    account = f"brokerage-{re.sub(r'\D', '', raw_account)[-4:]}"
+    account_digits = re.sub(r"\D", "", raw_account)
+    account = f"brokerage-{account_digits[-4:]}"
     return Statement(account, "brokerage", start.isoformat(), end.isoformat(), opening, ending, tuple(values), source(path, estate, 1, "schwab_summary_v1"))
 
 
